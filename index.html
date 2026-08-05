@@ -1,0 +1,816 @@
+<title>Spice Rack Inventory</title>
+<style>
+:root {
+  --bg: #fdf6ec;
+  --bg-panel: #ffffff;
+  --border: #e8dcc8;
+  --text: #3a2b1e;
+  --text-muted: #8a7663;
+  --accent: #c1662f;
+  --accent-dark: #a4501f;
+  --accent-soft: #f6e2cf;
+  --full: #4c8c5b;
+  --half: #d3a13a;
+  --almost: #d9682d;
+  --empty: #b23b3b;
+  --expired: #b23b3b;
+  --soon: #d3a13a;
+  --shadow: 0 2px 8px rgba(58, 43, 30, 0.08);
+  --radius: 12px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  background-image:
+    radial-gradient(circle at 10% 5%, #f9ecd8 0%, transparent 40%),
+    radial-gradient(circle at 90% 0%, #f3e4cd 0%, transparent 40%);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+.app {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+
+.app-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.app-header h1 {
+  font-size: 2rem;
+  margin: 0 0 4px;
+  color: var(--accent-dark);
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.panel h2 {
+  margin: 0 0 14px;
+  font-size: 1.1rem;
+  color: var(--accent-dark);
+}
+
+.field-row {
+  display: flex;
+  gap: 12px;
+}
+
+.field {
+  flex: 1;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+.field label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.optional {
+  font-weight: 400;
+  font-style: italic;
+  color: #b0a290;
+}
+
+input[type="text"],
+input[type="date"],
+input[type="search"],
+select,
+textarea {
+  font-family: inherit;
+  font-size: 0.95rem;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fffdf9;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.15s ease;
+  width: 100%;
+}
+
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+}
+
+textarea { resize: vertical; }
+
+.form-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.btn {
+  cursor: pointer;
+  font-size: 0.92rem;
+  font-weight: 600;
+  padding: 10px 18px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  transition: transform 0.05s ease, background 0.15s ease;
+}
+
+.btn:active { transform: scale(0.97); }
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-primary:hover { background: var(--accent-dark); }
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text-muted);
+}
+
+.btn-ghost:hover { background: var(--accent-soft); }
+
+.hidden { display: none !important; }
+
+.list-toolbar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.list-toolbar input[type="search"] {
+  flex: 2;
+  min-width: 140px;
+}
+
+.list-toolbar select {
+  flex: 1;
+  min-width: 130px;
+}
+
+.summary {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+.summary strong {
+  color: var(--accent-dark);
+}
+
+.spice-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.spice-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fffdf9;
+  transition: box-shadow 0.15s ease;
+}
+
+.spice-card:hover {
+  box-shadow: var(--shadow);
+}
+
+.spice-card.is-low {
+  border-left: 4px solid var(--almost);
+}
+
+.spice-card.is-expired {
+  border-left: 4px solid var(--expired);
+  background: #fdf1ee;
+}
+
+.spice-card.is-expiring-soon {
+  border-left: 4px solid var(--soon);
+}
+
+.spice-card-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.spice-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.spice-name {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.spice-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.badge-low {
+  background: #fbe4d5;
+  color: var(--almost);
+}
+
+.badge-expired {
+  background: #fbdcd8;
+  color: var(--expired);
+}
+
+.badge-soon {
+  background: #f8ecd2;
+  color: #a17b1f;
+}
+
+.spice-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  flex-wrap: wrap;
+}
+
+.spice-level-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+}
+
+.spice-level-pill::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.level-full { color: var(--full); background: #e5f2e6; }
+.level-half { color: var(--half); background: #faf1de; }
+.level-almost-empty { color: var(--almost); background: #fbe4d5; }
+.level-empty { color: var(--empty); background: #fbdcd8; }
+
+.spice-notes {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-style: italic;
+  word-break: break-word;
+}
+
+.spice-card-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.btn-icon {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 6px;
+  border-radius: 6px;
+  line-height: 1;
+}
+
+.btn-icon:hover {
+  background: var(--accent-soft);
+}
+
+.empty-state {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 30px 10px;
+  font-size: 0.95rem;
+}
+
+.demo-note {
+  max-width: 760px;
+  margin: 0 auto 8px;
+  padding: 10px 16px 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #221a13;
+    --bg-panel: #2c2117;
+    --border: #443423;
+    --text: #f2e6d5;
+    --text-muted: #b8a58c;
+    --accent: #e08948;
+    --accent-dark: #f0a469;
+    --accent-soft: #3f2e1c;
+  }
+  html, body {
+    background-image:
+      radial-gradient(circle at 10% 5%, #2c2117 0%, transparent 40%),
+      radial-gradient(circle at 90% 0%, #291f14 0%, transparent 40%);
+  }
+  input[type="text"], input[type="date"], input[type="search"], select, textarea {
+    background: #241b13;
+    color: var(--text);
+    border-color: var(--border);
+  }
+  .spice-card { background: #241b13; }
+  .spice-card.is-expired { background: #331f1a; }
+  .level-full { background: #1f3323; }
+  .level-half { background: #362a15; }
+  .level-almost-empty { background: #3a2416; }
+  .level-empty { background: #3a1c1c; }
+  .badge-low { background: #3a2416; }
+  .badge-expired { background: #3a1c1c; }
+  .badge-soon { background: #362a15; }
+}
+
+:root[data-theme="dark"] {
+  --bg: #221a13;
+  --bg-panel: #2c2117;
+  --border: #443423;
+  --text: #f2e6d5;
+  --text-muted: #b8a58c;
+  --accent: #e08948;
+  --accent-dark: #f0a469;
+  --accent-soft: #3f2e1c;
+}
+:root[data-theme="dark"] body {
+  background-image:
+    radial-gradient(circle at 10% 5%, #2c2117 0%, transparent 40%),
+    radial-gradient(circle at 90% 0%, #291f14 0%, transparent 40%);
+}
+:root[data-theme="dark"] input[type="text"],
+:root[data-theme="dark"] input[type="date"],
+:root[data-theme="dark"] input[type="search"],
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  background: #241b13;
+  color: var(--text);
+  border-color: var(--border);
+}
+:root[data-theme="dark"] .spice-card { background: #241b13; }
+:root[data-theme="dark"] .spice-card.is-expired { background: #331f1a; }
+:root[data-theme="dark"] .level-full { background: #1f3323; }
+:root[data-theme="dark"] .level-half { background: #362a15; }
+:root[data-theme="dark"] .level-almost-empty { background: #3a2416; }
+:root[data-theme="dark"] .level-empty { background: #3a1c1c; }
+:root[data-theme="dark"] .badge-low { background: #3a2416; }
+:root[data-theme="dark"] .badge-expired { background: #3a1c1c; }
+:root[data-theme="dark"] .badge-soon { background: #362a15; }
+
+:root[data-theme="light"] {
+  --bg: #fdf6ec;
+  --bg-panel: #ffffff;
+  --border: #e8dcc8;
+  --text: #3a2b1e;
+  --text-muted: #8a7663;
+  --accent: #c1662f;
+  --accent-dark: #a4501f;
+  --accent-soft: #f6e2cf;
+}
+
+@media (max-width: 480px) {
+  .field-row { flex-direction: column; gap: 0; }
+  .spice-card { flex-direction: column; }
+  .spice-card-actions { align-self: flex-end; }
+}
+</style>
+
+<p class="demo-note">Live demo — saved in this browser's local storage, just like the real app will be.</p>
+<div class="app">
+  <header class="app-header">
+    <h1>🌶️ Spice Rack</h1>
+    <p class="subtitle">Know what you've got before you buy more.</p>
+  </header>
+
+  <section class="panel form-panel">
+    <h2 id="form-title">Add a spice</h2>
+    <form id="spice-form" autocomplete="off">
+      <input type="hidden" id="spice-id">
+      <div class="field-row">
+        <div class="field">
+          <label for="spice-name">Name</label>
+          <input type="text" id="spice-name" placeholder="e.g. Smoked Paprika" required maxlength="60">
+        </div>
+        <div class="field">
+          <label for="spice-level">Fullness</label>
+          <select id="spice-level">
+            <option value="full">Full</option>
+            <option value="half">Half</option>
+            <option value="almost-empty">Almost empty</option>
+            <option value="empty">Empty</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="spice-expiry">Expiry date <span class="optional">(optional)</span></label>
+          <input type="date" id="spice-expiry">
+        </div>
+      </div>
+      <div class="field">
+        <label for="spice-notes">Notes <span class="optional">(optional)</span></label>
+        <textarea id="spice-notes" rows="2" placeholder="e.g. smells weak, replace soon" maxlength="200"></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="submit" id="submit-btn" class="btn btn-primary">Add Spice</button>
+        <button type="button" id="cancel-edit" class="btn btn-ghost hidden">Cancel</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel list-panel">
+    <div class="list-toolbar">
+      <input type="search" id="search-input" placeholder="Search spices…">
+      <select id="filter-select">
+        <option value="all">All spices</option>
+        <option value="almost-empty">Almost empty</option>
+        <option value="empty">Empty</option>
+        <option value="expired">Past expiry</option>
+        <option value="expiring-soon">Expiring soon (30 days)</option>
+      </select>
+      <select id="sort-select">
+        <option value="name-asc">Name (A–Z)</option>
+        <option value="name-desc">Name (Z–A)</option>
+        <option value="expiry-asc">Expiry (soonest first)</option>
+        <option value="level">Fullness (lowest first)</option>
+        <option value="recent">Recently added</option>
+      </select>
+    </div>
+
+    <div id="summary" class="summary"></div>
+
+    <ul id="spice-list" class="spice-list"></ul>
+    <p id="empty-state" class="empty-state hidden">Your rack is empty. Add your first spice above 👆</p>
+  </section>
+</div>
+
+<template id="spice-item-template">
+  <li class="spice-card">
+    <div class="spice-card-main">
+      <div class="spice-card-top">
+        <h3 class="spice-name"></h3>
+        <div class="spice-badges"></div>
+      </div>
+      <div class="spice-meta">
+        <span class="spice-level-pill"></span>
+        <span class="spice-expiry"></span>
+      </div>
+      <p class="spice-notes"></p>
+    </div>
+    <div class="spice-card-actions">
+      <button class="btn-icon edit-btn" title="Edit" aria-label="Edit">✏️</button>
+      <button class="btn-icon delete-btn" title="Delete" aria-label="Delete">🗑️</button>
+    </div>
+  </li>
+</template>
+
+<script>
+(function () {
+  const STORAGE_KEY = "spice-rack-inventory";
+  const LEVEL_ORDER = { empty: 0, "almost-empty": 1, half: 2, full: 3 };
+  const LEVEL_LABELS = {
+    full: "Full",
+    half: "Half",
+    "almost-empty": "Almost empty",
+    empty: "Empty",
+  };
+
+  const form = document.getElementById("spice-form");
+  const idInput = document.getElementById("spice-id");
+  const nameInput = document.getElementById("spice-name");
+  const levelInput = document.getElementById("spice-level");
+  const expiryInput = document.getElementById("spice-expiry");
+  const notesInput = document.getElementById("spice-notes");
+  const submitBtn = document.getElementById("submit-btn");
+  const cancelBtn = document.getElementById("cancel-edit");
+  const formTitle = document.getElementById("form-title");
+
+  const searchInput = document.getElementById("search-input");
+  const filterSelect = document.getElementById("filter-select");
+  const sortSelect = document.getElementById("sort-select");
+  const listEl = document.getElementById("spice-list");
+  const emptyState = document.getElementById("empty-state");
+  const summaryEl = document.getElementById("summary");
+  const itemTemplate = document.getElementById("spice-item-template");
+
+  let spices = loadSpices();
+
+  function loadSpices() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      console.error("Failed to load spice rack data", e);
+      return [];
+    }
+  }
+
+  function saveSpices() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(spices));
+  }
+
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  function todayStr() {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d.toISOString().slice(0, 10);
+  }
+
+  function daysUntil(dateStr) {
+    if (!dateStr) return null;
+    const today = new Date(todayStr() + "T00:00:00");
+    const target = new Date(dateStr + "T00:00:00");
+    return Math.round((target - today) / 86400000);
+  }
+
+  function isExpired(spice) {
+    if (!spice.expiry) return false;
+    return daysUntil(spice.expiry) < 0;
+  }
+
+  function isExpiringSoon(spice) {
+    if (!spice.expiry) return false;
+    const d = daysUntil(spice.expiry);
+    return d >= 0 && d <= 30;
+  }
+
+  function isLow(spice) {
+    return spice.level === "almost-empty" || spice.level === "empty";
+  }
+
+  function formatExpiry(dateStr) {
+    if (!dateStr) return "No expiry set";
+    const d = daysUntil(dateStr);
+    const formatted = new Date(dateStr + "T00:00:00").toLocaleDateString(undefined, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+    if (d < 0) return `Expired ${formatted} (${Math.abs(d)}d ago)`;
+    if (d === 0) return `Expires today (${formatted})`;
+    if (d <= 30) return `Expires ${formatted} (${d}d)`;
+    return `Expires ${formatted}`;
+  }
+
+  function resetForm() {
+    form.reset();
+    idInput.value = "";
+    levelInput.value = "full";
+    formTitle.textContent = "Add a spice";
+    submitBtn.textContent = "Add Spice";
+    cancelBtn.classList.add("hidden");
+  }
+
+  function startEdit(id) {
+    const spice = spices.find((s) => s.id === id);
+    if (!spice) return;
+    idInput.value = spice.id;
+    nameInput.value = spice.name;
+    levelInput.value = spice.level;
+    expiryInput.value = spice.expiry || "";
+    notesInput.value = spice.notes || "";
+    formTitle.textContent = `Edit ${spice.name}`;
+    submitBtn.textContent = "Save Changes";
+    cancelBtn.classList.remove("hidden");
+    form.scrollIntoView({ behavior: "smooth", block: "start" });
+    nameInput.focus();
+  }
+
+  function deleteSpice(id) {
+    const spice = spices.find((s) => s.id === id);
+    if (!spice) return;
+    if (!confirm(`Remove "${spice.name}" from your rack?`)) return;
+    spices = spices.filter((s) => s.id !== id);
+    saveSpices();
+    if (idInput.value === id) resetForm();
+    render();
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = nameInput.value.trim();
+    if (!name) return;
+
+    const data = {
+      name,
+      level: levelInput.value,
+      expiry: expiryInput.value || "",
+      notes: notesInput.value.trim(),
+    };
+
+    if (idInput.value) {
+      const spice = spices.find((s) => s.id === idInput.value);
+      if (spice) Object.assign(spice, data);
+    } else {
+      spices.push({ id: uid(), createdAt: Date.now(), ...data });
+    }
+
+    saveSpices();
+    resetForm();
+    render();
+  });
+
+  cancelBtn.addEventListener("click", resetForm);
+
+  searchInput.addEventListener("input", render);
+  filterSelect.addEventListener("change", render);
+  sortSelect.addEventListener("change", render);
+
+  listEl.addEventListener("click", (e) => {
+    const editBtn = e.target.closest(".edit-btn");
+    const deleteBtn = e.target.closest(".delete-btn");
+    const card = e.target.closest(".spice-card");
+    if (!card) return;
+    const id = card.dataset.id;
+    if (editBtn) startEdit(id);
+    if (deleteBtn) deleteSpice(id);
+  });
+
+  function getFiltered() {
+    const query = searchInput.value.trim().toLowerCase();
+    const filter = filterSelect.value;
+
+    return spices.filter((s) => {
+      if (query && !s.name.toLowerCase().includes(query) && !(s.notes || "").toLowerCase().includes(query)) {
+        return false;
+      }
+      switch (filter) {
+        case "almost-empty":
+          return s.level === "almost-empty";
+        case "empty":
+          return s.level === "empty";
+        case "expired":
+          return isExpired(s);
+        case "expiring-soon":
+          return isExpiringSoon(s);
+        default:
+          return true;
+      }
+    });
+  }
+
+  function getSorted(list) {
+    const sorted = [...list];
+    switch (sortSelect.value) {
+      case "name-asc":
+        sorted.sort((a, b) => a.name.localeCompare(b.name));
+        break;
+      case "name-desc":
+        sorted.sort((a, b) => b.name.localeCompare(a.name));
+        break;
+      case "expiry-asc":
+        sorted.sort((a, b) => {
+          if (!a.expiry && !b.expiry) return 0;
+          if (!a.expiry) return 1;
+          if (!b.expiry) return -1;
+          return a.expiry.localeCompare(b.expiry);
+        });
+        break;
+      case "level":
+        sorted.sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]);
+        break;
+      case "recent":
+        sorted.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        break;
+    }
+    return sorted;
+  }
+
+  function render() {
+    const filtered = getSorted(getFiltered());
+
+    listEl.innerHTML = "";
+    emptyState.classList.toggle("hidden", filtered.length > 0 || spices.length > 0);
+
+    if (spices.length === 0) {
+      emptyState.textContent = "Your rack is empty. Add your first spice above 👆";
+      emptyState.classList.remove("hidden");
+    } else if (filtered.length === 0) {
+      emptyState.textContent = "No spices match your search or filter.";
+      emptyState.classList.remove("hidden");
+    }
+
+    for (const spice of filtered) {
+      const node = itemTemplate.content.cloneNode(true);
+      const card = node.querySelector(".spice-card");
+      card.dataset.id = spice.id;
+
+      const low = isLow(spice);
+      const expired = isExpired(spice);
+      const soon = isExpiringSoon(spice);
+      card.classList.toggle("is-low", low);
+      card.classList.toggle("is-expired", expired);
+      card.classList.toggle("is-expiring-soon", soon && !expired);
+
+      node.querySelector(".spice-name").textContent = spice.name;
+
+      const badgesEl = node.querySelector(".spice-badges");
+      if (low) badgesEl.appendChild(makeBadge("badge-low", spice.level === "empty" ? "Out" : "Low"));
+      if (expired) badgesEl.appendChild(makeBadge("badge-expired", "Expired"));
+      else if (soon) badgesEl.appendChild(makeBadge("badge-soon", "Expiring soon"));
+
+      const pill = node.querySelector(".spice-level-pill");
+      pill.textContent = LEVEL_LABELS[spice.level];
+      pill.classList.add(`level-${spice.level}`);
+
+      node.querySelector(".spice-expiry").textContent = formatExpiry(spice.expiry);
+
+      const notesEl = node.querySelector(".spice-notes");
+      if (spice.notes) {
+        notesEl.textContent = spice.notes;
+      } else {
+        notesEl.remove();
+      }
+
+      listEl.appendChild(node);
+    }
+
+    renderSummary();
+  }
+
+  function makeBadge(cls, text) {
+    const span = document.createElement("span");
+    span.className = `badge ${cls}`;
+    span.textContent = text;
+    return span;
+  }
+
+  function renderSummary() {
+    if (spices.length === 0) {
+      summaryEl.textContent = "";
+      return;
+    }
+    const lowCount = spices.filter(isLow).length;
+    const expiredCount = spices.filter(isExpired).length;
+    const soonCount = spices.filter((s) => isExpiringSoon(s) && !isExpired(s)).length;
+
+    const parts = [`<strong>${spices.length}</strong> spice${spices.length === 1 ? "" : "s"} total`];
+    if (lowCount) parts.push(`<strong>${lowCount}</strong> low/out`);
+    if (expiredCount) parts.push(`<strong>${expiredCount}</strong> expired`);
+    if (soonCount) parts.push(`<strong>${soonCount}</strong> expiring soon`);
+    summaryEl.innerHTML = parts.join(" · ");
+  }
+
+  resetForm();
+  render();
+})();
+</script>
